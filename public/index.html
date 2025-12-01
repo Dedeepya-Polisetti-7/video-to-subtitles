@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cerevyn - Video to Subtitle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            margin-bottom: 40px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            background: #e9ecef;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e7f3ff;
+            border-color: #667eea;
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 10px 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .language-select {
+            margin: 20px 0;
+            padding: 10px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            font-size: 1em;
+            width: 200px;
+        }
+
+        .video-preview {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .video-preview video {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .subtitle-display {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .subtitle-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: white;
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+        }
+
+        .subtitle-time {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .subtitle-text {
+            font-size: 1.1em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .success.active {
+            display: block;
+        }
+
+        .download-section {
+            margin-top: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Cerevyn</h1>
+            <p>Video to Subtitle Generation System</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <h2>Upload Video</h2>
+                    <p>Drag and drop your video file here or click to browse</p>
+                    <p style="font-size: 0.9em; color: #666; margin-top: 10px;">
+                        Supported formats: MP4, AVI, MOV, MKV, WEBM
+                    </p>
+                    <input type="file" id="videoInput" accept="video/*">
+                </div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <label for="languageSelect" style="margin-right: 10px;">Language:</label>
+                    <select id="languageSelect" class="language-select">
+                        <option value="auto">Auto-detect</option>
+                        <option value="en">English</option>
+                        <option value="es">Spanish</option>
+                        <option value="fr">French</option>
+                        <option value="de">German</option>
+                        <option value="it">Italian</option>
+                        <option value="pt">Portuguese</option>
+                        <option value="ja">Japanese</option>
+                        <option value="zh">Chinese</option>
+                        <option value="ko">Korean</option>
+                    </select>
+                    <button class="btn" id="processBtn" disabled>Process Video</button>
+                </div>
+            </div>
+
+            <div class="error" id="errorMsg"></div>
+            <div class="success" id="successMsg"></div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Processing video... This may take a few minutes.</p>
+            </div>
+
+            <div class="video-preview" id="videoPreview" style="display: none;">
+                <h3>Video Preview</h3>
+                <video id="videoPlayer" controls></video>
+            </div>
+
+            <div class="subtitle-display" id="subtitleDisplay" style="display: none;">
+                <h3>Generated Subtitles</h3>
+                <div id="subtitleContent"></div>
+            </div>
+
+            <div class="download-section" id="downloadSection" style="display: none;">
+                <h3>Download Files</h3>
+                <div style="margin-bottom: 15px;">
+                    <button class="btn" id="downloadVideo" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); font-weight: bold; display: none;">
+                        📹 Download Video with Subtitles
+                    </button>
+                </div>
+                <div>
+                    <h4 style="margin-bottom: 10px; color: #666;">Subtitle Files:</h4>
+                    <button class="btn" id="downloadSrt">Download SRT</button>
+                    <button class="btn" id="downloadVtt">Download VTT</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+        let currentVideoId = null;
+        let currentFile = null;
+
+        const uploadArea = document.getElementById('uploadArea');
+        const videoInput = document.getElementById('videoInput');
+        const processBtn = document.getElementById('processBtn');
+        const languageSelect = document.getElementById('languageSelect');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const successMsg = document.getElementById('successMsg');
+        const videoPreview = document.getElementById('videoPreview');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const subtitleDisplay = document.getElementById('subtitleDisplay');
+        const subtitleContent = document.getElementById('subtitleContent');
+        const downloadSection = document.getElementById('downloadSection');
+        const downloadVideo = document.getElementById('downloadVideo');
+        const downloadSrt = document.getElementById('downloadSrt');
+        const downloadVtt = document.getElementById('downloadVtt');
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => {
+            videoInput.click();
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        // File input change
+        videoInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (!file.type.startsWith('video/')) {
+                showError('Please select a valid video file');
+                return;
+            }
+
+            currentFile = file;
+            processBtn.disabled = false;
+            
+            // Preview video
+            const url = URL.createObjectURL(file);
+            videoPlayer.src = url;
+            videoPreview.style.display = 'block';
+            
+            // Reset previous results
+            subtitleDisplay.style.display = 'none';
+            downloadSection.style.display = 'none';
+            hideMessages();
+        }
+
+        // Process video
+        processBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+
+            const formData = new FormData();
+            formData.append('video', currentFile);
+            formData.append('language', languageSelect.value);
+
+            loading.classList.add('active');
+            processBtn.disabled = true;
+            hideMessages();
+
+            try {
+                const response = await fetch(`${API_URL}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Processing failed');
+                }
+
+                currentVideoId = data.video_id;
+                const hasVideoWithSubs = data.video_with_subs === true;
+                
+                console.log('API Response:', data);
+                console.log('video_with_subs value:', data.video_with_subs);
+                console.log('hasVideoWithSubs:', hasVideoWithSubs);
+                
+                if (hasVideoWithSubs) {
+                    showSuccess('Video processed successfully! Video with subtitles is ready for download.');
+                } else {
+                    showSuccess('Video processed successfully! Subtitles generated. (Video with subtitles generation may have failed - check server logs)');
+                }
+                
+                displaySubtitles(data.segments);
+                downloadSection.style.display = 'block';
+                
+                // Show/hide video download button based on availability
+                if (hasVideoWithSubs) {
+                    downloadVideo.style.display = 'inline-block';
+                    console.log('Showing video download button');
+                } else {
+                    downloadVideo.style.display = 'none';
+                    console.log('Hiding video download button - video_with_subs is false');
+                }
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                loading.classList.remove('active');
+                processBtn.disabled = false;
+            }
+        });
+
+        function displaySubtitles(segments) {
+            subtitleContent.innerHTML = '';
+            segments.forEach(segment => {
+                const item = document.createElement('div');
+                item.className = 'subtitle-item';
+                
+                const time = document.createElement('div');
+                time.className = 'subtitle-time';
+                time.textContent = `${formatTime(segment.start)} → ${formatTime(segment.end)}`;
+                
+                const text = document.createElement('div');
+                text.className = 'subtitle-text';
+                text.textContent = segment.text;
+                
+                item.appendChild(time);
+                item.appendChild(text);
+                subtitleContent.appendChild(item);
+            });
+            
+            subtitleDisplay.style.display = 'block';
+        }
+
+        function formatTime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Download buttons
+        downloadVideo.addEventListener('click', () => {
+            if (currentVideoId) {
+                // Download the video with burned subtitles
+                window.location.href = `${API_URL}/video-with-subs/${currentVideoId}`;
+            }
+        });
+
+        downloadSrt.addEventListener('click', () => {
+            if (currentVideoId) {
+                window.open(`${API_URL}/download/${currentVideoId}/srt`, '_blank');
+            }
+        });
+
+        downloadVtt.addEventListener('click', () => {
+            if (currentVideoId) {
+                window.open(`${API_URL}/download/${currentVideoId}/vtt`, '_blank');
+            }
+        });
+
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.classList.add('active');
+            successMsg.classList.remove('active');
+        }
+
+        function showSuccess(message) {
+            successMsg.textContent = message;
+            successMsg.classList.add('active');
+            errorMsg.classList.remove('active');
+        }
+
+        function hideMessages() {
+            errorMsg.classList.remove('active');
+            successMsg.classList.remove('active');
+        }
+    </script>
+</body>
+</html>
+

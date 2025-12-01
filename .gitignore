@@ -1,0 +1,16 @@
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+node_modules/
+dist/
+build/
+.vscode/
+.DS_Store
+*.log
+venv/
+Lib/
+ENV/
+env/
+*.cfg

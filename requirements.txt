@@ -1,0 +1,11 @@
+flask==3.0.0
+flask-cors==4.0.0
+openai-whisper==20231117
+werkzeug==3.0.1
+torch>=2.0.0
+numpy>=1.24.0
+av>=10.0.0
+soundfile>=0.12.0
+scipy>=1.10.0
+Pillow>=10.0.0
+googletrans==4.0.0-rc1
